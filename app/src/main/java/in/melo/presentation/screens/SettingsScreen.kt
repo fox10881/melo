@@ -356,6 +356,26 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
                 leadingIcon = { Icon(MeloIcons.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
             )
             ThemeSelectorItem(
+                label = stringResource(R.string.settings_car_theme_title),
+                description = stringResource(R.string.settings_car_theme_subtitle),
+                options = mapOf(
+                    AppSettings.CAR_THEME_NONE to stringResource(R.string.settings_car_theme_none),
+                    AppSettings.CAR_THEME_REDLINE to stringResource(R.string.settings_car_theme_redline),
+                    AppSettings.CAR_THEME_NEON to stringResource(R.string.settings_car_theme_neon),
+                    AppSettings.CAR_THEME_CHROME to stringResource(R.string.settings_car_theme_chrome),
+                    AppSettings.CAR_THEME_AMBER to stringResource(R.string.settings_car_theme_amber),
+                    AppSettings.CAR_THEME_EMERALD to stringResource(R.string.settings_car_theme_emerald),
+                    AppSettings.CAR_THEME_AURORA to stringResource(R.string.settings_car_theme_aurora),
+                    AppSettings.CAR_THEME_BARS to stringResource(R.string.settings_car_theme_bars),
+                    AppSettings.CAR_THEME_VINYL to stringResource(R.string.settings_car_theme_vinyl),
+                    AppSettings.CAR_THEME_ORBIT to stringResource(R.string.settings_car_theme_orbit),
+                    AppSettings.CAR_THEME_DRIVE to stringResource(R.string.settings_car_theme_drive),
+                ),
+                selectedKey = s.carDashboardTheme,
+                onSelectionChanged = { key -> update { it.copy(carDashboardTheme = key) } },
+                leadingIcon = { Icon(meloPainter(R.drawable.ic_explore_24), null, tint = MaterialTheme.colorScheme.secondary) },
+            )
+            ThemeSelectorItem(
                 label = stringResource(R.string.settings_carousel_style_title),
                 description = stringResource(R.string.settings_carousel_style_subtitle),
                 options = mapOf(
@@ -389,6 +409,14 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
                 leadingIcon = { Icon(MeloIcons.Columns, null, tint = MaterialTheme.colorScheme.secondary) },
             )
             SwitchSettingItem(stringResource(R.string.settings_compact_mode_title), stringResource(R.string.settings_compact_mode_subtitle), s.navBarCompact, { v -> update { it.copy(navBarCompact = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_view_week_24), null, tint = MaterialTheme.colorScheme.secondary) })
+            var lift by remember(s.navBarBottomLiftDp) { mutableFloatStateOf(s.navBarBottomLiftDp.toFloat()) }
+            SliderSettingsItem(
+                label = stringResource(R.string.settings_navbar_bottom_lift_title),
+                value = lift, valueRange = 0f..128f, steps = 15,
+                onValueChange = { lift = it },
+                onValueChangeFinished = { update { it.copy(navBarBottomLiftDp = lift.roundToInt()) } },
+                valueText = { "${it.roundToInt()} dp" },
+            )
         }
         SettingsSection(title = stringResource(R.string.settings_lyrics_screen_section)) {
             SwitchSettingItem(stringResource(R.string.settings_immersive_lyrics_title), stringResource(R.string.settings_immersive_lyrics_subtitle), s.immersiveLyrics, { v -> update { it.copy(immersiveLyrics = v) } }, leadingIcon = { Icon(meloPainter(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) })

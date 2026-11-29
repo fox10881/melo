@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.offline.*
 import `in`.melo.MainActivity
 import `in`.melo.R
 import `in`.melo.data.*
+import `in`.melo.data.diagnostics.DiagnosticLog
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
@@ -41,6 +42,10 @@ object DownloadCenter {
     private var records = linkedMapOf<String, DownloadCollection>()
     private val failed = hashSetOf<String>()
     private val failures = hashMapOf<String, () -> Unit>()
+    /** Tracks the user removed from Downloads: the cache no longer promotes them on its own. */
+    private val denied = hashSetOf<String>()
+    /** Cache-listed downloads: complete only while the recent cache keeps their one copy. */
+    private val synthetic = hashSetOf<String>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutable = MutableStateFlow<Map<String, DownloadedTrack>>(emptyMap())
     val downloads = mutable.asStateFlow()
@@ -69,6 +74,8 @@ object DownloadCenter {
             migrateLegacy = stored == null
             records = runCatching { decodeDownloadCollections(stored.orEmpty()) }
                 .getOrDefault(emptyList()).associateByTo(linkedMapOf()) { it.item.id }
+            denied += readIds(application, "download-denied.json")
+            synthetic += readIds(application, "download-synthetic.json")
             loaded = true
         }
         val executor = Executors.newFixedThreadPool(2)
@@ -106,9 +113,19 @@ object DownloadCenter {
                 }
                 override fun onDownloadChanged(downloadManager: DownloadManager, download: Download, finalException: Exception?) {
                     publish()
-                    if (download.state == Download.STATE_COMPLETED) scope.launch(Dispatchers.IO) { AudioIndex.get(application).flush() }
+                    when (download.state) {
+                        Download.STATE_COMPLETED -> {
+                            DiagnosticLog.record("downloads", "completed")
+                            scope.launch(Dispatchers.IO) {
+                                // Kept now: the recent-cache copy of the same file would only hold the bytes twice.
+                                AudioCache.remove(application, listOf(download.request.id))
+                            }
+                        }
+                        Download.STATE_FAILED -> DiagnosticLog.record("downloads", "failed reason=${download.failureReason}")
+                        else -> Unit
+                    }
                 }
-                override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) { publish(); scheduleSweep() }
+                override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) { DiagnosticLog.record("downloads", "removed"); publish(); scheduleSweep() }
             })
             scope.launch { NetworkMonitor.online.collect { online ->
                 if (online) created.resumeDownloads() else created.pauseDownloads()
@@ -153,17 +170,57 @@ object DownloadCenter {
         catch (failure: Exception) { file.failWrite(stream); throw failure }
     }
 
+    private fun readIds(context: Context, name: String): Set<String> = runCatching {
+        AtomicFile(File(context.noBackupFilesDir, name)).openRead().bufferedReader().use { it.readText() }
+    }.getOrNull()?.let { stored ->
+        org.json.JSONArray(stored).let { list -> (0 until list.length()).mapTo(hashSetOf()) { list.getString(it) } }
+    } ?: emptySet()
+
+    private fun saveIds(name: String, ids: Collection<String>) {
+        val context = app ?: return
+        val file = AtomicFile(File(context.noBackupFilesDir, name))
+        val stream = file.startWrite()
+        try {
+            stream.write(org.json.JSONArray(ids.toList()).toString().toByteArray())
+            file.finishWrite(stream)
+        } catch (failure: Exception) { file.failWrite(stream) }
+    }
+
+    private fun saveDenied() = saveIds("download-denied.json", denied)
+    private fun saveSynthetic() = saveIds("download-synthetic.json", synthetic)
+
+    /** True while [trackId] may not become a download on the cache's word alone. */
+    internal fun isDenied(trackId: String): Boolean = trackId in denied
+
+    private fun deny(trackIds: Collection<String>) { if (denied.addAll(trackIds)) saveDenied() }
+
     internal fun publish() {
         val current = manager ?: return
         val active = current.currentDownloads.associateBy { it.request.id }
         val found = linkedMapOf<String, DownloadedTrack>()
         val wanted = records.values.flatMap { it.tracks }.associateBy { it.id }
+        // Cache-listed rows stay downloads only while the cache keeps the file: evicted is removed.
+        val stale = mutableListOf<String>()
+        app?.let { context -> wanted.keys.filter { it in synthetic }.forEach { id ->
+            val record = AudioIndex.get(context).record(id)
+            val hex = record?.file?.hex
+            // Never played, or the file left the cache: not a download to show.
+            if (record == null || record.lastPlayedMs <= 0 || hex == null ||
+                AudioCache.cachedBytesOfFile(context, hex) <= 0) stale += id
+        } }
         current.downloadIndex.getDownloads().use { cursor -> while (cursor.moveToNext()) {
             val download = active[cursor.download.request.id] ?: cursor.download
             val track = decodePins(download.request.data.decodeToString()).firstOrNull() ?: continue
             if (!migrateLegacy && track.id !in wanted) continue
             if (download.state == Download.STATE_REMOVING) continue
             val complete = download.state == Download.STATE_COMPLETED
+            if (complete) app?.let { context ->
+                val hex = AudioIndex.get(context).record(download.request.id)?.file?.hex
+                if (hex != null && AudioCache.cachedBytesOfFile(context, hex) <= 0) {
+                    stale += download.request.id
+                    continue
+                }
+            }
             val expected = download.contentLength.takeIf { it > 0 } ?: app?.let { AudioIndex.get(it).record(track.id)?.file?.expectedBytes } ?: 0
             val percent = if (complete) 100f else maxOf(download.percentDownloaded.coerceAtLeast(0f),
                 if (expected > 0) (download.bytesDownloaded * 100f / expected).coerceAtMost(99.9f) else 0f)
@@ -171,9 +228,19 @@ object DownloadCenter {
                 percent, download.bytesDownloaded, expected,
                 download.state == Download.STATE_FAILED, paused = !NetworkMonitor.online.value)
         } }
-        wanted.forEach { (id, track) -> if (id !in found) found[id] = DownloadedTrack(
-            track, false, 0f, failed = id in failed, queued = true, paused = !NetworkMonitor.online.value,
-        ) }
+        stale.forEach { id ->
+            records.remove(id)
+            if (synthetic.remove(id)) saveSynthetic() else runCatching { current.removeDownload(id) }
+        }
+        if (stale.isNotEmpty()) save()
+        wanted.forEach { (id, track) ->
+            if (id in found || id in stale) return@forEach
+            found[id] = if (id in synthetic) {
+                val expected = app?.let { AudioIndex.get(it).record(id)?.file?.expectedBytes } ?: 0
+                DownloadedTrack(track, true, 100f, expected, expected)
+            } else DownloadedTrack(track, false, 0f, failed = id in failed,
+                queued = true, paused = !NetworkMonitor.online.value)
+        }
         mutable.value = found
         val now = SystemClock.elapsedRealtime()
         val bytes = found.values.sumOf { it.bytes }
@@ -196,17 +263,42 @@ object DownloadCenter {
         manager(context)
         val spotify = tracks.filterNot(Music::isLocalTrack)
         if (spotify.isEmpty()) return
+        if (denied.removeAll(spotify.map { it.id })) saveDenied()
         records[item.id] = DownloadCollection(item, spotify)
         spotify.forEach { track ->
             failed.remove(track.id); failures[track.id] = onFailure
             if (mutable.value[track.id]?.failed == true) manager?.removeDownload(track.id)
+            // A cache-listed row upgrades to a real download: rebuilt, its bytes land among the kept files.
+            if (synthetic.remove(track.id)) saveSynthetic()
+            val hex = AudioIndex.get(context).record(track.id)?.file?.hex
+            if (mutable.value[track.id]?.isComplete == true && hex != null &&
+                AudioCache.downloadedBytesOfFile(context, hex) <= 0) manager?.removeDownload(track.id)
         }
+        DiagnosticLog.record("downloads", "queued ${spotify.size}")
         save(); publish()
         ContextCompat.startForegroundService(context.applicationContext, Intent(context, MeloDownloadService::class.java))
     }
 
     /** Compatibility for callers requesting an individual track. */
     fun add(context: Context, track: Music, onFailure: () -> Unit) = enqueue(context, track, listOf(track), onFailure)
+
+    /**
+     * Each track appears in Downloads as complete without transferring a byte: the audio stays the
+     * recent cache's one copy, and the row goes away when the cache lets it go.
+     */
+    internal fun markAllAsDownloaded(context: Context, tracks: List<Music>) {
+        if (tracks.isEmpty()) return
+        scope.launch {
+            manager(context)
+            tracks.forEach { track ->
+                records[track.id] = DownloadCollection(track, listOf(track))
+                synthetic += track.id
+            }
+            if (denied.removeAll(tracks.map { it.id })) saveDenied()
+            DiagnosticLog.record("downloads", "cache-listed ${tracks.size}")
+            save(); saveSynthetic(); publish()
+        }
+    }
 
     internal suspend fun prepareNext(): Boolean = coroutineScope {
         if (!NetworkMonitor.online.value) return@coroutineScope false
@@ -251,12 +343,14 @@ object DownloadCenter {
         manager(context)
         // Removing a group or an explicit single preserves files referenced by other requests.
         val removed = records.remove(itemId) ?: return
+        deny(removed.tracks.map { it.id })
         removeUnreferenced(removed.tracks.map { it.id })
     }
 
     fun cancel(context: Context, itemId: String) {
         manager(context)
         val removed = records[itemId] ?: return
+        deny(removed.tracks.map { it.id })
         val completed = mutable.value.filterValues { it.isComplete }.keys
         records = cancelDownloadCollection(records, itemId, completed).toMap(linkedMapOf())
         removeUnreferenced(removed.tracks.map { it.id })
@@ -266,11 +360,19 @@ object DownloadCenter {
         save()
         val kept = records.values.flatMap { it.tracks }.mapTo(hashSetOf()) { it.id }
         preparation?.takeIf { it.first !in kept }?.second?.cancel()
-        candidates.filterNot { it in kept }.forEach { manager?.removeDownload(it); failed.remove(it); failures.remove(it) }
+        var syntheticChanged = false
+        candidates.filterNot { it in kept }.forEach {
+            syntheticChanged = synthetic.remove(it) || syntheticChanged
+            manager?.removeDownload(it); failed.remove(it); failures.remove(it)
+        }
+        if (syntheticChanged) saveSynthetic()
         publish()
     }
     fun removeAll(context: Context) {
-        manager(context); records.clear(); preparation?.second?.cancel(); failed.clear(); failures.clear(); save(); manager?.removeAllDownloads(); publish()
+        manager(context)
+        deny(records.values.flatMap { it.tracks }.map { it.id })
+        if (synthetic.isNotEmpty()) { synthetic.clear(); saveSynthetic() }
+        records.clear(); preparation?.second?.cancel(); failed.clear(); failures.clear(); save(); manager?.removeAllDownloads(); publish()
     }
     fun sizeBytes(context: Context): Long = cache(context).cacheSpace
     private const val SWEEP_DELAY_MS = 500L

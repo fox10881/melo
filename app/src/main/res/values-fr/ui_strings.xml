@@ -346,6 +346,7 @@
     <string name="settings_lyrics_screen_section">Écran des paroles</string>
     <string name="settings_navbar_style_title">Style de la barre de navigation</string>
     <string name="settings_navbar_style_subtitle">Choisissez une barre flottante ou une barre sur toute la largeur.</string>
+    <string name="settings_navbar_bottom_lift_title">Marge supplémentaire sous la barre</string>
     <string name="settings_navigation_bar_section">Barre de navigation</string>
     <string name="settings_now_playing_section">En cours de lecture</string>
     <string name="settings_player_artwork_gradient_title">Dégradé de la pochette</string>
@@ -359,6 +360,19 @@
     <string name="settings_player_progress_plain">Simple</string>
     <string name="settings_player_progress_glow">Lueur</string>
     <string name="settings_player_progress_wave">Vague</string>
+    <string name="settings_car_theme_title">Style d’écran voiture</string>
+    <string name="settings_car_theme_subtitle">Le lecteur affiche la pochette dans un compteur de vitesse, avec l’horloge et le cap à côté. Vitesse et cap demandent le GPS.</string>
+    <string name="settings_car_theme_none">Désactivé</string>
+    <string name="settings_car_theme_redline">Zone rouge</string>
+    <string name="settings_car_theme_neon">Nuit néon</string>
+    <string name="settings_car_theme_chrome">Chrome classique</string>
+    <string name="settings_car_theme_amber">Ambre rétro</string>
+    <string name="settings_car_theme_emerald">Émeraude HUD</string>
+    <string name="settings_car_theme_aurora">Flux d\'aurore</string>
+    <string name="settings_car_theme_bars">Mur spectral</string>
+    <string name="settings_car_theme_vinyl">Platine vinyle</string>
+    <string name="settings_car_theme_orbit">Orbite</string>
+    <string name="settings_car_theme_drive">Conduite de nuit</string>
     <string name="settings_pause_on_volume_zero">Mettre en pause quand le volume atteint zéro</string>
     <string name="settings_pause_on_volume_zero_desc">Mettre en pause quand le volume est complètement baissé.</string>
     <string name="settings_persistent_shuffle_subtitle">Conserver le mode aléatoire entre les sessions.</string>

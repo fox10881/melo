@@ -37,6 +37,13 @@ data class AppSettings(
     val playerBackdropStyle: String = BACKDROP_BLEND,
     /** The player's position bar: [PROGRESS_PLAIN], [PROGRESS_GLOW] or [PROGRESS_WAVE]. */
     val playerProgressStyle: String = PROGRESS_PLAIN,
+    /** Car dashboard skin on the player: [CAR_THEME_NONE] keeps the normal layout; the rest draw the
+     * cover inside a speedometer with a clock and heading (GPS). */
+    val carDashboardTheme: String = CAR_THEME_NONE,
+    /** The dashboard asks for GPS once; a refusal is never asked again (the dial just shows "--"). */
+    val carLocationAsked: Boolean = false,
+    /** The reactive skins ask for the mic once (audio analysis); a refusal falls back to idle motion. */
+    val carMicAsked: Boolean = false,
     val palette: String = AlbumArtPaletteStyle.default.storageKey,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val showPlayerFileInfo: Boolean = true,
@@ -45,6 +52,8 @@ data class AppSettings(
     val collageAutoRotate: Boolean = false,
     val navBarStyle: String = NavBarStyle.FULL_WIDTH,
     val navBarCompact: Boolean = false,
+    /** Extra lift under the bottom bar for screens whose own dock is not reported in the insets (car head units). */
+    val navBarBottomLiftDp: Int = 0,
     val immersiveLyrics: Boolean = true,
     val immersiveLyricsTimeoutMs: Long = 4000L,
     /** The third-party lyrics services left on, by key, comma-separated. See [lyricsProviderList]. */
@@ -59,6 +68,8 @@ data class AppSettings(
     val preloadTracks: Int = 2,
     val preloadOnMobile: Boolean = false,
     val cachePlayedTracks: Boolean = true,
+    /** A track whose audio the recent cache holds in full becomes a download, as if it was asked for. */
+    val autoDownloadCachedTracks: Boolean = false,
     val preloadUpcomingTracks: Boolean = true,
     val offlineMode: Boolean = false,
     val tapBackgroundClosesPlayer: Boolean = false,
@@ -156,9 +167,12 @@ data class AppSettings(
         .put("directSourceStream", directSourceStream).put("addonLengthToleranceSec", addonLengthToleranceSec)
         .put("losslessUpgrade", losslessUpgrade)
         .put("playerBackdropStyle", playerBackdropStyle).put("playerProgressStyle", playerProgressStyle)
+        .put("carDashboardTheme", carDashboardTheme).put("carLocationAsked", carLocationAsked)
+        .put("carMicAsked", carMicAsked)
         .put("palette", palette).put("carouselStyle", carouselStyle).put("showPlayerFileInfo", showPlayerFileInfo)
         .put("showQualityInLists", showQualityInLists).put("collagePattern", collagePattern)
         .put("collageAutoRotate", collageAutoRotate).put("navBarStyle", navBarStyle).put("navBarCompact", navBarCompact)
+        .put("navBarBottomLiftDp", navBarBottomLiftDp)
         .put("immersiveLyrics", immersiveLyrics)
         .put("immersiveLyricsTimeoutMs", immersiveLyricsTimeoutMs).put("lyricsProviders", lyricsProviders)
         .put("defaultTab", defaultTab).put("keepPlayingInBackground", keepPlayingInBackground)
@@ -166,7 +180,8 @@ data class AppSettings(
         .put("persistentShuffle", persistentShuffle).put("showQueueHistory", showQueueHistory)
         .put("audioCacheLimitMb", audioCacheLimitMb).put("preloadTracks", preloadTracks)
         .put("preloadOnMobile", preloadOnMobile)
-        .put("cachePlayedTracks", cachePlayedTracks).put("preloadUpcomingTracks", preloadUpcomingTracks)
+        .put("cachePlayedTracks", cachePlayedTracks).put("autoDownloadCachedTracks", autoDownloadCachedTracks)
+        .put("preloadUpcomingTracks", preloadUpcomingTracks)
         .put("offlineMode", offlineMode)
         .put("tapBackgroundClosesPlayer", tapBackgroundClosesPlayer).put("hapticsEnabled", hapticsEnabled)
         .put("showSourceBadges", showSourceBadges).put("compactLists", compactLists).put("homeShelves", homeShelves)
@@ -221,6 +236,22 @@ data class AppSettings(
         const val DIAL_TILE_STYLE_PLAIN = "plain"
         const val DIAL_TILE_STYLE_EDGE = "edge"
         const val DIAL_TILE_STYLE_GLASS = "glass"
+        const val CAR_THEME_NONE = "none"
+        const val CAR_THEME_REDLINE = "redline"
+        const val CAR_THEME_NEON = "neon"
+        const val CAR_THEME_CHROME = "chrome"
+        const val CAR_THEME_AMBER = "amber"
+        const val CAR_THEME_EMERALD = "emerald"
+        const val CAR_THEME_AURORA = "aurora"
+        const val CAR_THEME_BARS = "bars"
+        const val CAR_THEME_VINYL = "vinyl"
+        const val CAR_THEME_ORBIT = "orbit"
+        const val CAR_THEME_DRIVE = "drive"
+        val CAR_THEME_KEYS = setOf(
+            CAR_THEME_NONE, CAR_THEME_REDLINE, CAR_THEME_NEON, CAR_THEME_CHROME, CAR_THEME_AMBER,
+            CAR_THEME_EMERALD, CAR_THEME_AURORA, CAR_THEME_BARS, CAR_THEME_VINYL, CAR_THEME_ORBIT,
+            CAR_THEME_DRIVE,
+        )
 
         /** Unknown or missing fields keep their default, so old backups stay valid. */
         fun fromJson(json: JSONObject): AppSettings {
@@ -246,6 +277,10 @@ data class AppSettings(
                     .takeIf { it in setOf(BACKDROP_BLEND, BACKDROP_MESH) } ?: d.playerBackdropStyle,
                 playerProgressStyle = json.optString("playerProgressStyle", d.playerProgressStyle)
                     .takeIf { it in setOf(PROGRESS_PLAIN, PROGRESS_GLOW, PROGRESS_WAVE) } ?: d.playerProgressStyle,
+                carDashboardTheme = json.optString("carDashboardTheme", d.carDashboardTheme)
+                    .takeIf { it in CAR_THEME_KEYS } ?: d.carDashboardTheme,
+                carLocationAsked = json.optBoolean("carLocationAsked", d.carLocationAsked),
+                carMicAsked = json.optBoolean("carMicAsked", d.carMicAsked),
                 palette = json.optString("palette", d.palette),
                 carouselStyle = json.optString("carouselStyle", d.carouselStyle),
                 showPlayerFileInfo = json.optBoolean("showPlayerFileInfo", d.showPlayerFileInfo),
@@ -254,6 +289,7 @@ data class AppSettings(
                 collageAutoRotate = json.optBoolean("collageAutoRotate", d.collageAutoRotate),
                 navBarStyle = json.optString("navBarStyle", d.navBarStyle),
                 navBarCompact = json.optBoolean("navBarCompact", d.navBarCompact),
+                navBarBottomLiftDp = json.optInt("navBarBottomLiftDp", d.navBarBottomLiftDp).coerceIn(0, 128),
                 immersiveLyrics = json.optBoolean("immersiveLyrics", d.immersiveLyrics),
                 immersiveLyricsTimeoutMs = json.optLong("immersiveLyricsTimeoutMs", d.immersiveLyricsTimeoutMs),
                 // Before there were several providers, one switch turned LRCLIB off; keep that choice as "none".
@@ -269,6 +305,7 @@ data class AppSettings(
                 preloadTracks = savedPreloadTracks.coerceIn(1, 20),
                 preloadOnMobile = json.optBoolean("preloadOnMobile", d.preloadOnMobile),
                 cachePlayedTracks = json.optBoolean("cachePlayedTracks", d.cachePlayedTracks),
+                autoDownloadCachedTracks = json.optBoolean("autoDownloadCachedTracks", d.autoDownloadCachedTracks),
                 preloadUpcomingTracks = json.optBoolean("preloadUpcomingTracks", savedPreloadTracks != 0),
                 offlineMode = json.optBoolean("offlineMode", d.offlineMode),
                 tapBackgroundClosesPlayer = json.optBoolean("tapBackgroundClosesPlayer", d.tapBackgroundClosesPlayer),

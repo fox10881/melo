@@ -17,8 +17,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * bitrates. They never contain tokens, usernames, URLs or content identifiers.
  */
 object DiagnosticLog {
-    private const val MAX_ENTRIES = 300
+    private const val MAX_ENTRIES = 4000
+    /** The stored log's ceiling: roughly one megabyte of lines, oldest dropped first. */
+    private const val MAX_BYTES = 1_000_000L
     private val entries = ArrayDeque<String>()
+    private var storedBytes = 0L
     private val writer = Executors.newSingleThreadScheduledExecutor { Thread(it, "melo-diagnostics").apply { isDaemon = true } }
     private val writeScheduled = AtomicBoolean()
     @Volatile private var file: File? = null
@@ -32,10 +35,17 @@ object DiagnosticLog {
             val stored = runCatching { target.readLines() }.getOrDefault(emptyList())
             val merged = stored.takeLast(MAX_ENTRIES) + entries
             entries.clear()
-            merged.takeLast(MAX_ENTRIES).forEach(entries::addLast)
+            merged.takeLast(MAX_ENTRIES).forEach { entries.addLast(it); storedBytes += it.length + 1 }
+            trim()
             file = target
         }
         scheduleWrite()
+    }
+
+    private fun trim() {
+        while (entries.size > MAX_ENTRIES || storedBytes > MAX_BYTES) {
+            storedBytes -= entries.removeFirst().length + 1
+        }
     }
 
     fun record(area: String, message: String) {
@@ -43,7 +53,8 @@ object DiagnosticLog {
         runCatching { Log.i("MeloDiagnostics", line) } // Not available in JVM unit tests.
         synchronized(entries) {
             entries.addLast(line)
-            while (entries.size > MAX_ENTRIES) entries.removeFirst()
+            storedBytes += line.length + 1
+            trim()
         }
         scheduleWrite()
     }
@@ -54,7 +65,8 @@ object DiagnosticLog {
         runCatching { Log.e("MeloDiagnostics", line) }
         synchronized(entries) {
             entries.addLast(line)
-            while (entries.size > MAX_ENTRIES) entries.removeFirst()
+            storedBytes += line.length + 1
+            trim()
         }
         val target = file ?: return
         runCatching { target.writeText(lines().joinToString("\n", postfix = "\n")) }
@@ -111,7 +123,7 @@ object DiagnosticLog {
     fun lines(): List<String> = synchronized(entries) { entries.toList() }
 
     fun clear() {
-        synchronized(entries) { entries.clear() }
+        synchronized(entries) { entries.clear(); storedBytes = 0 }
         scheduleWrite()
     }
 

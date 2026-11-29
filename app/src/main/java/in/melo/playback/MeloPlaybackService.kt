@@ -183,6 +183,19 @@ class MeloPlaybackService : MediaSessionService() {
                     else ExoPlayer.PreloadConfiguration.DEFAULT
                 }
         }
+        // Fully cached tracks are listed as downloads while the user asked for that: the cache
+        // keeps its one copy, and an evicted track leaves Downloads on its own.
+        effectsScope.launch {
+            settings.settings.map { it.autoDownloadCachedTracks }.distinctUntilChanged().collectLatest { enabled ->
+                if (!enabled) return@collectLatest
+                while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        AudioCache.promoteComplete(this@MeloPlaybackService)
+                    }
+                    kotlinx.coroutines.delay(PROMOTE_CHECK_MS)
+                }
+            }
+        }
         val intent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         mediaSession = MediaSession.Builder(this, player).setSessionActivity(intent)
@@ -289,6 +302,7 @@ class MeloPlaybackService : MediaSessionService() {
             return YouTubeChain(recent, kept)
         }
         private const val NEXT_TRACK_PRELOAD_US = 30_000_000L
+        private const val PROMOTE_CHECK_MS = 30_000L
         private const val SLEEP_FADE_MS = 8_000L
         private const val SLEEP_FADE_STEP_MS = 100L
         private const val SLEEP_CHECK_MS = 30_000L

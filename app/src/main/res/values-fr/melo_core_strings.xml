@@ -266,6 +266,9 @@
     <string name="audio_cache_entire_queue_description">Conserver les morceaux en entier, dans la limite de la taille du cache. Les téléchargements restent protégés de son nettoyage.</string>
     <string name="audio_cache_mobile">Précharger sur réseau mobile</string>
     <string name="audio_cache_mobile_description">Autoriser les morceaux complets sur une connexion facturée. Désactivé : seul le titre écouté est complété.</string>
+    <string name="audio_cache_downloads_title">Garder les morceaux complets dans Téléchargements</string>
+    <string name="audio_cache_downloads_description">Affiche un morceau dans Téléchargements dès que le cache récent le détient en entier. La seule copie est celle du cache : si elle est supprimée, le morceau quitte Téléchargements.</string>
+    <string name="audio_cache_save_complete">Afficher %1$d complets dans Téléchargements</string>
     <string name="spotify_playlist_edit">Modifier la playlist Spotify</string>
     <string name="spotify_playlist_account">Sur mon compte Spotify</string>
     <string name="spotify_playlist_device">Multiservices, sur cet appareil</string>

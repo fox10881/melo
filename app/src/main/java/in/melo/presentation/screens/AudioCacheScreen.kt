@@ -138,6 +138,13 @@ internal fun AudioCacheScreen(model: MeloModel, navController: NavHostController
                     leadingIcon = null,
                 )
                 SwitchSettingItem(
+                    stringResource(R.string.audio_cache_downloads_title),
+                    stringResource(R.string.audio_cache_downloads_description),
+                    settings.autoDownloadCachedTracks,
+                    { enabled -> model.ui.updateSettings { it.copy(autoDownloadCachedTracks = enabled) } },
+                    leadingIcon = null,
+                )
+                SwitchSettingItem(
                     stringResource(R.string.audio_cache_preload_enabled_title),
                     stringResource(R.string.audio_cache_preload_enabled_description),
                     settings.preloadUpcomingTracks,
@@ -194,6 +201,23 @@ internal fun AudioCacheScreen(model: MeloModel, navController: NavHostController
                         },
                     )
                 }
+            }
+            item {
+                val complete = entries.filter { it.isComplete && it.lastPlayedMs > 0 }
+                `in`.melo.presentation.components.MeloButton(
+                    text = stringResource(R.string.audio_cache_save_complete, complete.size),
+                    modifier = Modifier.fillMaxWidth(),
+                    size = `in`.melo.presentation.components.MeloButtonSize.Medium,
+                    style = `in`.melo.presentation.components.MeloButtonStyle.Tonal,
+                    enabled = complete.isNotEmpty(),
+                    onClick = {
+                        val ids = complete.map { it.track.id }
+                        scope.launch {
+                            withContext(Dispatchers.IO) { model.ui.promoteCachedToDownloads(ids) }
+                            revision++
+                        }
+                    },
+                )
             }
             items(sorted, key = { it.track.id }) { entry ->
                 CachedTrackRow(entry, entry.track.id in selected) {

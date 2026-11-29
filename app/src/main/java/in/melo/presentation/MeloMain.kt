@@ -18,12 +18,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -71,9 +68,9 @@ import `in`.melo.presentation.components.FloatingNavBarCornerRadius
 import `in`.melo.presentation.components.PlayerInternalNavigationBar
 import `in`.melo.presentation.components.UnifiedPlayerSheetV2
 import `in`.melo.presentation.components.calculatePlayerSheetCollapsedTargetY
+import `in`.melo.presentation.components.reportedBottomInset
 import `in`.melo.presentation.components.resolveNavBarOccupiedHeight
 import `in`.melo.presentation.components.resolveNavBarSurfaceHeight
-import `in`.melo.presentation.components.sanitizeNavigationBarBottomInset
 import `in`.melo.presentation.navigation.AppNavigation
 import `in`.melo.presentation.navigation.openMusic
 import `in`.melo.presentation.navigation.Screen
@@ -183,9 +180,8 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
     val disableBlurAllOver by playerViewModel.disableBlurAllOver.collectAsStateWithLifecycle()
     val predictiveBackCollapseFraction by playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
 
-    val systemNavBarInset = sanitizeNavigationBarBottomInset(
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    )
+    // What the window reports under any inset kind, plus the user's lift for docks it misses.
+    val systemNavBarInset = reportedBottomInset() + settings.navBarBottomLiftDp.dp
     val horizontalPadding = if (navBarStyle == NavBarStyle.DEFAULT) {
         if (systemNavBarInset > 30.dp) 16.dp else systemNavBarInset
     } else {
@@ -375,6 +371,7 @@ fun MeloMain(model: MeloModel, pendingSharedLink: String? = null, onSharedLinkHa
                             navBarStyle = navBarStyle,
                             compactMode = navBarCompactMode,
                             bottomBarPadding = bottomBarPadding,
+                            extraLift = settings.navBarBottomLiftDp.dp,
                             onSearchIconDoubleTap = {},
                             modifier = Modifier.fillMaxSize()
                         )

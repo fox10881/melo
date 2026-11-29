@@ -762,7 +762,18 @@ fun FullPlayerContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha }
         ) {
-            if (isLandscape) {
+            if (appSettings.carDashboardTheme != AppSettings.CAR_THEME_NONE) {
+                CarDashboard(
+                    themeKey = appSettings.carDashboardTheme,
+                    isLandscape = isLandscape,
+                    isPlaying = isPlayingProvider,
+                    paddingValues = paddingValues,
+                    cover = albumCoverSection,
+                    metadata = if (isLandscape) landscapeSongMetadataSection else portraitSongMetadataSection,
+                    progress = playerProgressSection,
+                    controls = controlsSection
+                )
+            } else if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
                     albumCoverSection = albumCoverSection,

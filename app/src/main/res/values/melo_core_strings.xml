@@ -266,6 +266,9 @@
     <string name="audio_cache_entire_queue_description">Keep complete tracks within the cache size limit. Downloads are protected from cache cleanup.</string>
     <string name="audio_cache_mobile">Preload on mobile data</string>
     <string name="audio_cache_mobile_description">Allow complete tracks on metered connections. When off, only the current track is completed.</string>
+    <string name="audio_cache_downloads_title">Keep complete tracks in Downloads</string>
+    <string name="audio_cache_downloads_description">List a track in Downloads once the recent cache holds it in full. The cache\'s one copy is shared, so an evicted track leaves Downloads on its own.</string>
+    <string name="audio_cache_save_complete">List %1$d complete in Downloads</string>
     <string name="spotify_playlist_edit">Edit Spotify playlist</string>
     <string name="spotify_playlist_account">On my Spotify account</string>
     <string name="spotify_playlist_device">Multi-service, on this device</string>

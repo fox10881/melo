@@ -614,6 +614,9 @@ class PlayerViewModel(val model: MeloModel, private val scope: CoroutineScope) {
     fun audioCacheEntries(): List<CachedAudio> = AudioCache.entries(context)
     fun audioCacheBytes(): Long = AudioCache.usedBytes(context)
     fun removeFromAudioCache(ids: Collection<String>) = AudioCache.remove(context, ids)
+    /** Lists the fully cached tracks among [ids] in Downloads; an explicit ask ignores removals. */
+    fun promoteCachedToDownloads(ids: Collection<String>): Int =
+        AudioCache.promote(context, ids, respectDenials = false)
     fun clearAudioCache() = AudioCache.clear(context)
     fun setAudioCacheLimit(megabytes: Int) {
         updateSettings { it.copy(audioCacheLimitMb = megabytes) }

@@ -54,9 +54,12 @@ import `in`.melo.ui.theme.controlFill
 import `in`.melo.ui.theme.label
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,6 +96,21 @@ internal fun sanitizeNavigationBarBottomInset(systemNavBarInset: Dp): Dp {
     if (!systemNavBarInset.value.isFinite()) return 0.dp
     return systemNavBarInset.coerceIn(0.dp, MaxNavigationBarBottomInset)
 }
+
+/**
+ * The deepest bottom inset the window reports, whatever kind it is filed under. Head units and
+ * car docks do not always declare their own bar as the navigation bar: some use the cutout, the
+ * tappable area or the mandatory gesture zone instead, and the bar must sit above all of them.
+ */
+@Composable
+internal fun reportedBottomInset(): Dp = sanitizeNavigationBarBottomInset(
+    maxOf(
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+        WindowInsets.displayCutout.asPaddingValues().calculateBottomPadding(),
+        WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding(),
+        WindowInsets.mandatorySystemGestures.asPaddingValues().calculateBottomPadding(),
+    )
+)
 
 internal fun calculatePlayerSheetCollapsedTargetY(
     containerHeightPx: Float,
@@ -143,12 +161,11 @@ private fun PlayerInternalNavigationItemsRow(
     navBarStyle: String,
     compactMode: Boolean,
     bottomBarPadding: Dp,
+    extraLift: Dp = 0.dp,
     onSearchIconDoubleTap: () -> Unit
 ) {
-    val navBarInsetPadding = sanitizeNavigationBarBottomInset(
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    )
-    // Maintain invariant: bottomBarPadding + innerRowPadding = the sanitized system nav bar inset.
+    val navBarInsetPadding = reportedBottomInset() + extraLift
+    // Maintain invariant: bottomBarPadding + innerRowPadding = the effective bottom inset.
     // This prevents nav items from appearing behind the gesture bar during style transitions,
     // e.g. FULL_WIDTH→DEFAULT where bottomBarPadding starts at 0 and animates to systemNavBarInset.
     val innerRowPadding = (navBarInsetPadding - bottomBarPadding).coerceAtLeast(0.dp)
@@ -426,6 +443,7 @@ fun PlayerInternalNavigationBar(
     navBarStyle: String,
     compactMode: Boolean,
     bottomBarPadding: Dp = 0.dp,
+    extraLift: Dp = 0.dp,
     onSearchIconDoubleTap: () -> Unit = {}
 ) {
     PlayerInternalNavigationItemsRow(
@@ -435,6 +453,7 @@ fun PlayerInternalNavigationBar(
         navBarStyle = navBarStyle,
         compactMode = compactMode,
         bottomBarPadding = bottomBarPadding,
+        extraLift = extraLift,
         onSearchIconDoubleTap = onSearchIconDoubleTap,
         modifier = modifier
     )

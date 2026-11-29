@@ -12,6 +12,7 @@ import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.SimpleCache
 import `in`.melo.data.AudioIndex
+import `in`.melo.data.ListeningHistoryStore
 import `in`.melo.data.Music
 import `in`.melo.data.audioFileHex
 import `in`.melo.data.preferences.SettingsStore
@@ -85,11 +86,13 @@ object AudioCache {
     /** Every track with audio in this cache, most recently listened to first. */
     fun entries(context: Context): List<CachedAudio> {
         val current = cache(context)
+        val remembered = rememberedTracks(context)
         return AudioIndex.get(context).all().mapNotNull { record ->
             val file = record.file ?: return@mapNotNull null
             val size = current.getCachedBytes(key(file.hex), 0, if (file.expectedBytes > 0) file.expectedBytes else Long.MAX_VALUE)
             if (size <= 0) return@mapNotNull null
-            CachedAudio(record.track, size, file.expectedBytes, record.lastPlayedMs)
+            val track = if (record.track.title.isBlank()) remembered[record.track.id] ?: record.track else record.track
+            CachedAudio(track, size, file.expectedBytes, record.lastPlayedMs)
         }.sortedByDescending(CachedAudio::lastPlayedMs)
     }
 
@@ -101,6 +104,52 @@ object AudioCache {
         }
         index.flush()
     }
+
+    private var rememberedCache = 0L to emptyMap<String, Music>()
+
+    /** Full metadata of tracks heard before, for file records nothing ever described. */
+    @Synchronized private fun rememberedTracks(context: Context): Map<String, Music> {
+        val (at, map) = rememberedCache
+        if (System.currentTimeMillis() - at < 60_000L) return map
+        val built = runCatching {
+            ListeningHistoryStore(context).apply { load() }.entries.value
+        }.getOrDefault(emptyList()).associate { it.track.id to it.track }
+        rememberedCache = System.currentTimeMillis() to built
+        return built
+    }
+
+    /**
+     * Lists the fully cached tracks as downloads without moving a byte: each appears in Downloads
+     * while this cache keeps its one copy, and disappears from it when the copy is evicted.
+     */
+    fun promote(context: Context, trackIds: Collection<String>, respectDenials: Boolean = true): Int {
+        val index = AudioIndex.get(context)
+        val current = cache(context)
+        val manager = DownloadCenter.manager(context)
+        val known = DownloadCenter.downloads.value
+        val remembered = rememberedTracks(context)
+        val eligible = trackIds.mapNotNull { id ->
+            val record = index.record(id) ?: return@mapNotNull null
+            val file = record.file ?: return@mapNotNull null
+            // Cache-listing follows listening: a file only ever preloaded is not the user's keep.
+            if (record.lastPlayedMs <= 0) return@mapNotNull null
+            if (known.containsKey(id)) return@mapNotNull null
+            if (respectDenials && DownloadCenter.isDenied(id)) return@mapNotNull null
+            if (file.expectedBytes <= 0) return@mapNotNull null
+            // The persisted index knows downloads queued or kept before this check ran.
+            if (runCatching { manager.downloadIndex.getDownload(id) }.getOrNull() != null) return@mapNotNull null
+            if (current.getCachedBytes(key(file.hex), 0, file.expectedBytes) < file.expectedBytes) return@mapNotNull null
+            // Downloads are kept as their YouTube Music file; a track without one cannot be listed.
+            if (YouTubeUris.of(record.track) == null) return@mapNotNull null
+            if (record.track.title.isBlank()) remembered[id] ?: record.track else record.track
+        }
+        DownloadCenter.markAllAsDownloaded(context, eligible)
+        return eligible.size
+    }
+
+    /** Every fully cached track not already among the downloads. */
+    fun promoteComplete(context: Context): Int =
+        promote(context, entries(context).filter { it.isComplete }.map { it.track.id })
 
     fun clear(context: Context) = remove(context, entries(context).map { it.track.id })
 

@@ -348,6 +348,7 @@
     <string name="settings_lyrics_screen_section">Lyrics Screen</string>
     <string name="settings_navbar_style_title">Navigation bar style</string>
     <string name="settings_navbar_style_subtitle">Choose a floating bar or one that spans the screen.</string>
+    <string name="settings_navbar_bottom_lift_title">Extra lift under the bar</string>
     <string name="settings_navigation_bar_section">Navigation Bar</string>
     <string name="settings_now_playing_section">Now Playing</string>
     <string name="settings_player_artwork_gradient_title">Player artwork gradient</string>
@@ -361,6 +362,19 @@
     <string name="settings_player_progress_plain">Plain</string>
     <string name="settings_player_progress_glow">Glow</string>
     <string name="settings_player_progress_wave">Wave</string>
+    <string name="settings_car_theme_title">Car screen style</string>
+    <string name="settings_car_theme_subtitle">The player shows the cover inside a speedometer, with the clock and heading beside it. Speed and heading need GPS.</string>
+    <string name="settings_car_theme_none">Off</string>
+    <string name="settings_car_theme_redline">Redline</string>
+    <string name="settings_car_theme_neon">Neon night</string>
+    <string name="settings_car_theme_chrome">Chrome classic</string>
+    <string name="settings_car_theme_amber">Amber retro</string>
+    <string name="settings_car_theme_emerald">Emerald HUD</string>
+    <string name="settings_car_theme_aurora">Aurora Flow</string>
+    <string name="settings_car_theme_bars">Spectrum Wall</string>
+    <string name="settings_car_theme_vinyl">Vinyl Deck</string>
+    <string name="settings_car_theme_orbit">Orbit</string>
+    <string name="settings_car_theme_drive">Night Drive</string>
     <string name="settings_pause_on_volume_zero">Pause when volume reaches zero</string>
     <string name="settings_pause_on_volume_zero_desc">Pause when the volume is turned all the way down.</string>
     <string name="settings_persistent_shuffle_subtitle">Keep shuffle on between sessions.</string>
