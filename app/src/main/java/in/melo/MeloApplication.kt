@@ -10,11 +10,19 @@ import `in`.melo.data.preferences.SettingsStore
 import java.io.File
 
 class MeloApplication : Application(), ImageLoaderFactory {
+    /** Runs before content providers (Firebase included), so a crash during their start is recorded too. */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        val log = `in`.melo.data.diagnostics.DiagnosticLog
+        log.init(this)
+        log.catchCrashes(captureLogcat = BuildConfig.DEBUG)
+        log.recordNow("launch", "${BuildConfig.VERSION_NAME} ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} " +
+            "sdk=${android.os.Build.VERSION.SDK_INT} abi=${android.os.Build.SUPPORTED_ABIS.joinToString(",")}")
+        if (BuildConfig.DEBUG) Thread({ log.saveLogcat() }, "melo-logcat").apply { isDaemon = true }.start()
+    }
+
     override fun onCreate() {
         super.onCreate()
-        `in`.melo.data.diagnostics.DiagnosticLog.init(this)
-        `in`.melo.data.diagnostics.DiagnosticLog.catchCrashes()
-        `in`.melo.data.diagnostics.DiagnosticLog.record("launch", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk=${android.os.Build.VERSION.SDK_INT} abi=${android.os.Build.SUPPORTED_ABIS.joinToString(",")}")
         val analyticsEnabled = SettingsStore.get(this).settings.value.analyticsEnabled
         `in`.melo.data.MeloTelemetry.initialize(this)
         UsageAnalytics.setEnabled(this, analyticsEnabled)
