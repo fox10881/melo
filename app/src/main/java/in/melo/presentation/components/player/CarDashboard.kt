@@ -517,7 +517,7 @@ internal fun CarDashboard(
 ) {
     val artScheme = LocalPlayerArtScheme.current ?: MaterialTheme.colorScheme
     val fixedSkin = remember(themeKey) { carSkin(themeKey) }
-    val skin = if (themeKey == AppSettings.CAR_THEME_ARTWORK) artworkSkin(artScheme) else fixedSkin
+    val skin = if (themeKey in AppSettings.CAR_THEME_ARTWORK_KEYS) artworkSkin(artScheme) else fixedSkin
     val fix = rememberCarFix()
     val clock = rememberClock()
     val levels = rememberAudioLevels(isPlaying)
@@ -533,7 +533,9 @@ internal fun CarDashboard(
         AppSettings.CAR_THEME_VINYL -> VinylScene(ctx)
         AppSettings.CAR_THEME_ORBIT -> OrbitScene(ctx)
         AppSettings.CAR_THEME_DRIVE -> DriveScene(ctx)
-        AppSettings.CAR_THEME_ARTWORK -> ArtworkScene(ctx)
+        AppSettings.CAR_THEME_ARTWORK -> ArtworkScene(ctx, ArtworkLayout.Row)
+        AppSettings.CAR_THEME_ARTWORK_CORNERS -> ArtworkScene(ctx, ArtworkLayout.TopCorners)
+        AppSettings.CAR_THEME_ARTWORK_CLUSTER -> ArtworkScene(ctx, ArtworkLayout.BottomCorners)
         else -> DialScene(ctx)
     }
 }

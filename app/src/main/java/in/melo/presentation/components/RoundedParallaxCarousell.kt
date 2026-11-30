@@ -855,7 +855,7 @@ private data class Arrangement(
                         val large = min(targetLargeSize, availableSpace)
                         val small = targetSmallSize.coerceIn(minSmallSize, maxSmallSize)
                         val medium = if (targetMediumSize > 0f) {
-                            targetMediumSize.coerceIn(small, large)
+                            targetMediumSize.coerceIn(small, max(small, large))
                         } else (large + small) / 2f
 
                         val items = lc + mc + sc

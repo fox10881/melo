@@ -217,9 +217,12 @@ internal fun CarCompass(skin: CarSkin, headingDeg: Float?, size: Dp, modifier: M
     }
 }
 
-/** Album Colours: the five dial skins' layout, coloured by the cover, with a round clock and compass. */
+/** Where the round clock and compass sit around the speed dial on a portrait screen. */
+internal enum class ArtworkLayout { Row, TopCorners, BottomCorners }
+
+/** The album-coloured scenes: the dial skins' layout, coloured by the cover, with a round clock and compass. */
 @Composable
-internal fun ArtworkScene(ctx: CarSceneContext) {
+internal fun ArtworkScene(ctx: CarSceneContext, layout: ArtworkLayout) {
     val skin = ctx.skin
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(skin.backdrop))) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(ctx.paddingValues)) {
@@ -245,17 +248,32 @@ internal fun ArtworkScene(ctx: CarSceneContext) {
                     }
                 }
             } else {
-                val gauge = minOf(maxWidth * 0.40f, maxHeight * 0.19f)
-                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        CarAnalogClock(skin, ctx.clock, gauge)
-                        CarCompass(skin, ctx.fix.headingDeg, gauge)
-                    }
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        CarDial(skin, ctx.fix.speedKmh, ctx.levels.energy, ctx.levels.bands, ctx.cover)
+                val w = maxWidth
+                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    when (layout) {
+                        ArtworkLayout.TopCorners -> Box(Modifier.weight(1f).fillMaxWidth()) {
+                            Box(Modifier.fillMaxSize().padding(top = w * 0.20f)) {
+                                CarDial(skin, ctx.fix.speedKmh, ctx.levels.energy, ctx.levels.bands, ctx.cover)
+                            }
+                            CarAnalogClock(skin, ctx.clock, w * 0.34f, Modifier.align(Alignment.TopStart))
+                            CarCompass(skin, ctx.fix.headingDeg, w * 0.34f, Modifier.align(Alignment.TopEnd))
+                        }
+                        ArtworkLayout.BottomCorners -> Box(Modifier.weight(1f).fillMaxWidth()) {
+                            Box(Modifier.fillMaxSize().padding(bottom = w * 0.16f)) {
+                                CarDial(skin, ctx.fix.speedKmh, ctx.levels.energy, ctx.levels.bands, ctx.cover)
+                            }
+                            CarAnalogClock(skin, ctx.clock, w * 0.34f, Modifier.align(Alignment.BottomStart))
+                            CarCompass(skin, ctx.fix.headingDeg, w * 0.34f, Modifier.align(Alignment.BottomEnd))
+                        }
+                        ArtworkLayout.Row -> {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                CarAnalogClock(skin, ctx.clock, w * 0.30f)
+                                CarCompass(skin, ctx.fix.headingDeg, w * 0.30f)
+                            }
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                CarDial(skin, ctx.fix.speedKmh, ctx.levels.energy, ctx.levels.bands, ctx.cover)
+                            }
+                        }
                     }
                     ctx.metadata()
                     ctx.progress()
@@ -265,3 +283,4 @@ internal fun ArtworkScene(ctx: CarSceneContext) {
         }
     }
 }
+
