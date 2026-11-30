@@ -247,10 +247,11 @@ data class AppSettings(
         const val CAR_THEME_VINYL = "vinyl"
         const val CAR_THEME_ORBIT = "orbit"
         const val CAR_THEME_DRIVE = "drive"
+        const val CAR_THEME_ARTWORK = "artwork"
         val CAR_THEME_KEYS = setOf(
             CAR_THEME_NONE, CAR_THEME_REDLINE, CAR_THEME_NEON, CAR_THEME_CHROME, CAR_THEME_AMBER,
             CAR_THEME_EMERALD, CAR_THEME_AURORA, CAR_THEME_BARS, CAR_THEME_VINYL, CAR_THEME_ORBIT,
-            CAR_THEME_DRIVE,
+            CAR_THEME_DRIVE, CAR_THEME_ARTWORK,
         )
 
         /** Unknown or missing fields keep their default, so old backups stay valid. */

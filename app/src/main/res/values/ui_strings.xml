@@ -370,6 +370,7 @@
     <string name="settings_car_theme_chrome">Chrome classic</string>
     <string name="settings_car_theme_amber">Amber retro</string>
     <string name="settings_car_theme_emerald">Emerald HUD</string>
+    <string name="settings_car_theme_artwork">Album colours</string>
     <string name="settings_car_theme_aurora">Aurora Flow</string>
     <string name="settings_car_theme_bars">Spectrum Wall</string>
     <string name="settings_car_theme_vinyl">Vinyl Deck</string>

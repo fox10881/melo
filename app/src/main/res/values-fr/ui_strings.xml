@@ -368,6 +368,7 @@
     <string name="settings_car_theme_chrome">Chrome classique</string>
     <string name="settings_car_theme_amber">Ambre rétro</string>
     <string name="settings_car_theme_emerald">Émeraude HUD</string>
+    <string name="settings_car_theme_artwork">Couleurs de la pochette</string>
     <string name="settings_car_theme_aurora">Flux d\'aurore</string>
     <string name="settings_car_theme_bars">Mur spectral</string>
     <string name="settings_car_theme_vinyl">Platine vinyle</string>

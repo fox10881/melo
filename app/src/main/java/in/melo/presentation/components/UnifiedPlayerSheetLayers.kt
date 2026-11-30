@@ -153,6 +153,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
             CompositionLocalProvider(
                 LocalMaterialTheme provides if (settings.playerArtworkGradient) DarkColorScheme else albumColorScheme,
             `in`.melo.presentation.components.player.LocalPlayerArtAccent provides albumColorScheme.primary,
+            `in`.melo.presentation.components.player.LocalPlayerArtScheme provides albumColorScheme,
             ) {
                 val fullPlayerScale by remember(bottomSheetOpenFraction) {
                     // Keep the depth effect, but avoid aggressive full-screen rescaling on every frame.

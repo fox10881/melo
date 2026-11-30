@@ -15,6 +15,9 @@ import kotlin.math.min
 /** The artwork's own accent, under the player's fixed dark scheme; null when it has none. */
 internal val LocalPlayerArtAccent = compositionLocalOf<Color?> { null }
 
+/** The artwork's whole colour scheme, easing from one cover to the next; null outside the player. */
+internal val LocalPlayerArtScheme = compositionLocalOf<androidx.compose.material3.ColorScheme?> { null }
+
 /** How far toward the cover's hue the white ink goes: a cast, never a colour of its own. */
 internal const val PLAYER_INK_TINT = 0.28f
 

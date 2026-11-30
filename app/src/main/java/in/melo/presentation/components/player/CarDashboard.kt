@@ -392,7 +392,7 @@ private fun DrawScope.gaugeBezel(skin: CarSkin, center: Offset, radius: Float) {
 
 /** Dial around the cover: track arc, ticks, the speed sweep and the needle. */
 @Composable
-private fun CarDial(
+internal fun CarDial(
     skin: CarSkin,
     speedKmh: Float?,
     energy: State<Float>,
@@ -515,7 +515,9 @@ internal fun CarDashboard(
     progress: @Composable () -> Unit,
     controls: @Composable () -> Unit,
 ) {
-    val skin = remember(themeKey) { carSkin(themeKey) }
+    val artScheme = LocalPlayerArtScheme.current ?: MaterialTheme.colorScheme
+    val fixedSkin = remember(themeKey) { carSkin(themeKey) }
+    val skin = if (themeKey == AppSettings.CAR_THEME_ARTWORK) artworkSkin(artScheme) else fixedSkin
     val fix = rememberCarFix()
     val clock = rememberClock()
     val levels = rememberAudioLevels(isPlaying)
@@ -531,6 +533,7 @@ internal fun CarDashboard(
         AppSettings.CAR_THEME_VINYL -> VinylScene(ctx)
         AppSettings.CAR_THEME_ORBIT -> OrbitScene(ctx)
         AppSettings.CAR_THEME_DRIVE -> DriveScene(ctx)
+        AppSettings.CAR_THEME_ARTWORK -> ArtworkScene(ctx)
         else -> DialScene(ctx)
     }
 }
