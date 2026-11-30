@@ -146,7 +146,7 @@ object DiagnosticLog {
 
     /**
      * Writes the private log and the copies a file manager can open, so a crash at launch can still be
-     * read: `Android/data/<package>/files/diagnostics.log` and `Download/Melo/melo-diagnostics.log`.
+     * read: `Android/data/<package>/files/diagnostics.log` and `Download/Melo/melo-diagnostics.txt`.
      */
     @Synchronized
     private fun persist() {
@@ -183,5 +183,5 @@ object DiagnosticLog {
         }
     }
 
-    private const val PUBLIC_NAME = "melo-diagnostics.log"
+    private const val PUBLIC_NAME = "melo-diagnostics.txt"
 }
