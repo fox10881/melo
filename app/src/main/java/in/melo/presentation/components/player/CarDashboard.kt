@@ -212,6 +212,12 @@ internal fun rememberCarFix(): CarFix {
                     speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
                     if (location.hasBearing() && location.speed > 0.8f) gpsHeading = location.bearing
                 }
+
+                // Abstract before Android 11: a head unit calls them when GPS turns off or on.
+                override fun onProviderDisabled(provider: String) {}
+                override fun onProviderEnabled(provider: String) {}
+                @Deprecated("Called only before Android 10")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
             }
             runCatching { locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 500L, 0f, listener) }
             runCatching { locations.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000L, 0f, listener) }
