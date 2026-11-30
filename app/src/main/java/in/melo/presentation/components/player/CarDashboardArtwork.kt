@@ -54,13 +54,23 @@ private fun Color.onDark(minLuminance: Float = 0.30f): Color {
     return c
 }
 
+/** The colour's hue at full strength, so a pastel scheme colour still lights the dashboard; greys stay grey. */
+private fun Color.vivid(): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(toArgb(), hsv)
+    if (hsv[1] < 0.08f) return this
+    hsv[1] = hsv[1].coerceAtLeast(0.70f)
+    hsv[2] = hsv[2].coerceAtLeast(0.95f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
 /** The dial skin taken from the playing cover's colour scheme; it follows the cover's animated scheme. */
 internal fun artworkSkin(scheme: ColorScheme): CarSkin {
-    val primary = scheme.primary.onDark()
-    val tertiary = scheme.tertiary.onDark()
-    val secondary = scheme.secondary.onDark()
+    val primary = scheme.primary.vivid().onDark()
+    val tertiary = scheme.tertiary.vivid().onDark()
+    val secondary = scheme.secondary.vivid().onDark()
     return CarSkin(
-        backdrop = listOf(lerp(scheme.primary, Color.Black, 0.78f), lerp(scheme.secondary, Color.Black, 0.92f)),
+        backdrop = listOf(lerp(primary, Color.Black, 0.72f), lerp(secondary, Color.Black, 0.90f)),
         ink = lerp(Color.White, primary, 0.12f),
         dim = lerp(primary, Color.Black, 0.45f),
         arcStart = primary, arcEnd = tertiary,
@@ -214,7 +224,7 @@ internal fun ArtworkScene(ctx: CarSceneContext) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(skin.backdrop))) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(ctx.paddingValues)) {
             if (ctx.isLandscape) {
-                val gauge = minOf(maxWidth * 0.20f, maxHeight * 0.40f)
+                val gauge = minOf(maxWidth * 0.21f, maxHeight * 0.42f)
                 Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1.15f).fillMaxSize().padding(vertical = 8.dp)) {
                         CarDial(skin, ctx.fix.speedKmh, ctx.levels.energy, ctx.levels.bands, ctx.cover)
@@ -235,7 +245,7 @@ internal fun ArtworkScene(ctx: CarSceneContext) {
                     }
                 }
             } else {
-                val gauge = minOf(maxWidth * 0.44f, maxHeight * 0.22f)
+                val gauge = minOf(maxWidth * 0.40f, maxHeight * 0.19f)
                 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 4.dp),

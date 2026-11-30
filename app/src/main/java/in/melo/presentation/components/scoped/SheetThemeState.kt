@@ -30,6 +30,8 @@ import `in`.melo.presentation.viewmodel.ColorSchemePair
  */
 internal data class SheetThemeState(
     val albumColorScheme: ColorScheme,
+    /** The cover's dark scheme whatever the player theme is, for the car screen's album colours. */
+    val carArtScheme: ColorScheme,
     val miniPlayerScheme: ColorScheme,
     val isPreparingPlayback: Boolean,
     val miniReadyAlpha: Float,
@@ -135,6 +137,15 @@ internal fun rememberSheetThemeState(
     val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
     val miniPlayerScheme = rememberBatchAnimatedColorScheme(rawMiniPlayerScheme)
 
+    val currentCarArtScheme = remember(activePlayerSchemePair, currentSong?.albumArtUriString, themedAlbumArtUri) {
+        activePlayerSchemePair?.dark?.takeIf { hasAlbumArt && currentSong?.albumArtUriString == themedAlbumArtUri }
+    }
+    var lastCarArtScheme by remember { mutableStateOf<ColorScheme?>(null) }
+    LaunchedEffect(currentCarArtScheme) { if (currentCarArtScheme != null) lastCarArtScheme = currentCarArtScheme }
+    val carArtScheme = rememberBatchAnimatedColorScheme(
+        currentCarArtScheme ?: lastCarArtScheme?.takeIf { hasAlbumArt } ?: systemColorScheme
+    )
+
     val miniAppearProgress = remember { Animatable(0f) }
     LaunchedEffect(currentSong?.id) {
         if (currentSong == null) {
@@ -162,6 +173,7 @@ internal fun rememberSheetThemeState(
 
     return SheetThemeState(
         albumColorScheme = albumColorScheme,
+        carArtScheme = carArtScheme,
         miniPlayerScheme = miniPlayerScheme,
         isPreparingPlayback = isPreparingPlayback,
         miniReadyAlpha = miniReadyAlpha,

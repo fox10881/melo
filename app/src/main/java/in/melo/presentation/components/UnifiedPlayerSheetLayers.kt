@@ -53,6 +53,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     isPreparingPlayback: Boolean,
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
     albumColorScheme: ColorScheme,
+    carArtScheme: ColorScheme = albumColorScheme,
     bottomSheetOpenFraction: Float,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
@@ -153,7 +154,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
             CompositionLocalProvider(
                 LocalMaterialTheme provides if (settings.playerArtworkGradient) DarkColorScheme else albumColorScheme,
             `in`.melo.presentation.components.player.LocalPlayerArtAccent provides albumColorScheme.primary,
-            `in`.melo.presentation.components.player.LocalPlayerArtScheme provides albumColorScheme,
+            `in`.melo.presentation.components.player.LocalPlayerArtScheme provides carArtScheme,
             ) {
                 val fullPlayerScale by remember(bottomSheetOpenFraction) {
                     // Keep the depth effect, but avoid aggressive full-screen rescaling on every frame.
@@ -293,6 +294,7 @@ internal fun UnifiedPlayerPrewarmLayer(
     currentSong: Song?,
     containerHeight: Dp,
     albumColorScheme: ColorScheme,
+    carArtScheme: ColorScheme = albumColorScheme,
     currentQueueSourceName: String,
     infrequentPlayerState: StablePlayerState,
     carouselStyle: String,
@@ -316,6 +318,7 @@ internal fun UnifiedPlayerPrewarmLayer(
         CompositionLocalProvider(
             LocalMaterialTheme provides if (settings.playerArtworkGradient) DarkColorScheme else albumColorScheme,
             `in`.melo.presentation.components.player.LocalPlayerArtAccent provides albumColorScheme.primary,
+            `in`.melo.presentation.components.player.LocalPlayerArtScheme provides carArtScheme,
         ) {
             Box(
                 modifier = Modifier
