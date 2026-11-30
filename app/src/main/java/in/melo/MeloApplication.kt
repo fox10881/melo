@@ -12,11 +12,12 @@ import java.io.File
 class MeloApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        `in`.melo.data.diagnostics.DiagnosticLog.init(this)
+        `in`.melo.data.diagnostics.DiagnosticLog.catchCrashes()
+        `in`.melo.data.diagnostics.DiagnosticLog.record("launch", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk=${android.os.Build.VERSION.SDK_INT} abi=${android.os.Build.SUPPORTED_ABIS.joinToString(",")}")
         val analyticsEnabled = SettingsStore.get(this).settings.value.analyticsEnabled
         `in`.melo.data.MeloTelemetry.initialize(this)
         UsageAnalytics.setEnabled(this, analyticsEnabled)
-        `in`.melo.data.diagnostics.DiagnosticLog.init(this)
-        `in`.melo.data.diagnostics.DiagnosticLog.catchCrashes()
         `in`.melo.data.diagnostics.DiagnosticLog.recordPastExits(this)
         NetworkMonitor.start(this)
         `in`.melo.data.youtube.YouTubeMusic.init(this)

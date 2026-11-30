@@ -1,6 +1,11 @@
 package `in`.melo.data.diagnostics
 
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import java.io.File
 import java.text.SimpleDateFormat
@@ -25,6 +30,8 @@ object DiagnosticLog {
     private val writer = Executors.newSingleThreadScheduledExecutor { Thread(it, "melo-diagnostics").apply { isDaemon = true } }
     private val writeScheduled = AtomicBoolean()
     @Volatile private var file: File? = null
+    @Volatile private var appContext: Context? = null
+    @Volatile private var publicCopy: Uri? = null
     private val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
 
     fun init(context: Context) {
@@ -32,6 +39,7 @@ object DiagnosticLog {
         val target = File(context.applicationContext.noBackupFilesDir, "diagnostics.log")
         synchronized(entries) {
             if (file != null) return
+            appContext = context.applicationContext
             val stored = runCatching { target.readLines() }.getOrDefault(emptyList())
             val merged = stored.takeLast(MAX_ENTRIES) + entries
             entries.clear()
@@ -68,8 +76,7 @@ object DiagnosticLog {
             storedBytes += line.length + 1
             trim()
         }
-        val target = file ?: return
-        runCatching { target.writeText(lines().joinToString("\n", postfix = "\n")) }
+        persist()
     }
 
     /**
@@ -112,6 +119,7 @@ object DiagnosticLog {
                 val at = synchronized(format) { format.format(Date(exit.timestamp)) }
                 record("exit", "$kind at=$at status=${exit.status} \"${exit.description?.take(200).orEmpty()}\"")
             }
+            if (exits.isNotEmpty()) persist()
             exits.maxOfOrNull { it.timestamp }?.let { latest -> preferences.edit().putLong("last_exit", latest).apply() }
         }
     }
@@ -128,11 +136,52 @@ object DiagnosticLog {
     }
 
     private fun scheduleWrite() {
-        val target = file ?: return
+        if (file == null) return
         if (!writeScheduled.compareAndSet(false, true)) return
         writer.schedule({
             writeScheduled.set(false)
-            runCatching { target.writeText(lines().joinToString("\n", postfix = "\n")) }
+            persist()
         }, 2, TimeUnit.SECONDS)
     }
+
+    /**
+     * Writes the private log and the copies a file manager can open, so a crash at launch can still be
+     * read: `Android/data/<package>/files/diagnostics.log` and `Download/Melo/melo-diagnostics.log`.
+     */
+    @Synchronized
+    private fun persist() {
+        val target = file ?: return
+        val text = lines().joinToString("\n", postfix = "\n")
+        runCatching { target.writeText(text) }
+        val context = appContext ?: return
+        runCatching { context.getExternalFilesDir(null)?.let { File(it, "diagnostics.log").writeText(text) } }
+        runCatching { writePublicCopy(context, text) }
+    }
+
+    private fun writePublicCopy(context: Context, text: String) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val resolver = context.contentResolver
+            val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val folder = "${Environment.DIRECTORY_DOWNLOADS}/Melo/"
+            val uri = publicCopy ?: resolver.query(
+                collection, arrayOf(MediaStore.Downloads._ID),
+                "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?",
+                arrayOf(PUBLIC_NAME, folder), null,
+            )?.use { cursor -> if (cursor.moveToFirst()) android.content.ContentUris.withAppendedId(collection, cursor.getLong(0)) else null }
+                ?: resolver.insert(collection, ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, PUBLIC_NAME)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    put(MediaStore.Downloads.RELATIVE_PATH, folder)
+                })
+                ?: return
+            publicCopy = uri
+            val written = runCatching { resolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } }
+            if (written.isFailure) publicCopy = null
+        } else {
+            val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Melo")
+            if (folder.isDirectory || folder.mkdirs()) File(folder, PUBLIC_NAME).writeText(text)
+        }
+    }
+
+    private const val PUBLIC_NAME = "melo-diagnostics.log"
 }
