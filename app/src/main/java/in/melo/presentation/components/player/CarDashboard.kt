@@ -536,6 +536,8 @@ internal fun CarDashboard(
         AppSettings.CAR_THEME_ARTWORK -> ArtworkScene(ctx, ArtworkLayout.Row)
         AppSettings.CAR_THEME_ARTWORK_CORNERS -> ArtworkScene(ctx, ArtworkLayout.TopCorners)
         AppSettings.CAR_THEME_ARTWORK_CLUSTER -> ArtworkScene(ctx, ArtworkLayout.BottomCorners)
+        AppSettings.CAR_THEME_ARTWORK_COCKPIT -> ArtworkScene(ctx, ArtworkLayout.Rail)
+        AppSettings.CAR_THEME_ARTWORK_MEDALLION -> ArtworkScene(ctx, ArtworkLayout.Medallion)
         else -> DialScene(ctx)
     }
 }

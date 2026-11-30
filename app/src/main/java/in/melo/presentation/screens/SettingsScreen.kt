@@ -368,6 +368,8 @@ private fun AppearanceSettings(model: MeloModel, navController: NavHostControlle
                     AppSettings.CAR_THEME_ARTWORK to stringResource(R.string.settings_car_theme_artwork),
                     AppSettings.CAR_THEME_ARTWORK_CORNERS to stringResource(R.string.settings_car_theme_artwork_corners),
                     AppSettings.CAR_THEME_ARTWORK_CLUSTER to stringResource(R.string.settings_car_theme_artwork_cluster),
+                    AppSettings.CAR_THEME_ARTWORK_COCKPIT to stringResource(R.string.settings_car_theme_artwork_cockpit),
+                    AppSettings.CAR_THEME_ARTWORK_MEDALLION to stringResource(R.string.settings_car_theme_artwork_medallion),
                     AppSettings.CAR_THEME_AURORA to stringResource(R.string.settings_car_theme_aurora),
                     AppSettings.CAR_THEME_BARS to stringResource(R.string.settings_car_theme_bars),
                     AppSettings.CAR_THEME_VINYL to stringResource(R.string.settings_car_theme_vinyl),

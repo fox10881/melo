@@ -371,6 +371,8 @@
     <string name="settings_car_theme_artwork">Couleurs de la pochette</string>
     <string name="settings_car_theme_artwork_corners">Pochette en coins</string>
     <string name="settings_car_theme_artwork_cluster">Pochette tableau de bord</string>
+    <string name="settings_car_theme_artwork_cockpit">Pochette cockpit</string>
+    <string name="settings_car_theme_artwork_medallion">Pochette médaillon</string>
     <string name="settings_car_theme_aurora">Flux d\'aurore</string>
     <string name="settings_car_theme_bars">Mur spectral</string>
     <string name="settings_car_theme_vinyl">Platine vinyle</string>

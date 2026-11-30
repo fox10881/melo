@@ -373,6 +373,8 @@
     <string name="settings_car_theme_artwork">Album colours</string>
     <string name="settings_car_theme_artwork_corners">Album corners</string>
     <string name="settings_car_theme_artwork_cluster">Album cluster</string>
+    <string name="settings_car_theme_artwork_cockpit">Album cockpit</string>
+    <string name="settings_car_theme_artwork_medallion">Album medallion</string>
     <string name="settings_car_theme_aurora">Aurora Flow</string>
     <string name="settings_car_theme_bars">Spectrum Wall</string>
     <string name="settings_car_theme_vinyl">Vinyl Deck</string>

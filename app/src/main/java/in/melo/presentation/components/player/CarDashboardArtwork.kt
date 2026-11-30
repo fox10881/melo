@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ColorScheme
@@ -218,7 +220,7 @@ internal fun CarCompass(skin: CarSkin, headingDeg: Float?, size: Dp, modifier: M
 }
 
 /** Where the round clock and compass sit around the speed dial on a portrait screen. */
-internal enum class ArtworkLayout { Row, TopCorners, BottomCorners }
+internal enum class ArtworkLayout { Row, TopCorners, BottomCorners, Rail, Medallion }
 
 /** The album-coloured scenes: the dial skins' layout, coloured by the cover, with a round clock and compass. */
 @Composable
@@ -265,6 +267,22 @@ internal fun ArtworkScene(ctx: CarSceneContext, layout: ArtworkLayout) {
                             CarAnalogClock(skin, ctx.clock, w * 0.34f, Modifier.align(Alignment.BottomStart))
                             CarCompass(skin, ctx.fix.headingDeg, w * 0.34f, Modifier.align(Alignment.BottomEnd))
                         }
+                        ArtworkLayout.Rail -> Row(Modifier.weight(1f).fillMaxWidth()) {
+                            Box(Modifier.weight(0.62f).fillMaxSize()) {
+                                CarDial(skin, ctx.fix.speedKmh, ctx.levels.energy, ctx.levels.bands, ctx.cover)
+                            }
+                            Column(Modifier.weight(0.38f).fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+                                CarAnalogClock(skin, ctx.clock, w * 0.34f)
+                                CarCompass(skin, ctx.fix.headingDeg, w * 0.34f)
+                            }
+                        }
+                        ArtworkLayout.Medallion -> Box(Modifier.weight(1f).fillMaxWidth()) {
+                            Box(Modifier.fillMaxSize().padding(w * 0.10f), contentAlignment = Alignment.Center) {
+                                ctx.cover(Modifier.size(w * 0.72f).clip(CircleShape))
+                            }
+                            CarAnalogClock(skin, ctx.clock, w * 0.36f, Modifier.align(Alignment.BottomStart).padding(start = w * 0.02f))
+                            CarCompass(skin, ctx.fix.headingDeg, w * 0.36f, Modifier.align(Alignment.BottomEnd).padding(end = w * 0.02f))
+                        }
                         ArtworkLayout.Row -> {
                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 CarAnalogClock(skin, ctx.clock, w * 0.30f)
@@ -283,4 +301,5 @@ internal fun ArtworkScene(ctx: CarSceneContext, layout: ArtworkLayout) {
         }
     }
 }
+
 
