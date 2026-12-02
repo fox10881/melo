@@ -1,3 +1,11 @@
+/*
+ * Copyright (C) 2026 Melo Project
+ *
+ * Licensed under the GNU General Public License, version 3 or later.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.gnu.org/licenses/gpl-3.0.html
+ */
 package `in`.melo
 
 import android.content.Context
@@ -85,6 +93,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingSharedLink.value = sharedSpotifyLink(intent)
+        `in`.melo.widget.PlayerDeepLink.handle(intent)
         enableEdgeToEdge()
         holdSplashForMark(savedInstanceState)
         setContent {
@@ -165,6 +174,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingSharedLink.value = sharedSpotifyLink(intent)
+        `in`.melo.widget.PlayerDeepLink.handle(intent)
     }
 
     private fun sharedSpotifyLink(intent: Intent?): String? = when (intent?.action) {

@@ -1,3 +1,11 @@
+/*
+ * Copyright (C) 2026 Melo Project
+ *
+ * Licensed under the GNU General Public License, version 3 or later.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.gnu.org/licenses/gpl-3.0.html
+ */
 package `in`.melo.presentation.components
 
 import androidx.compose.material3.MaterialTheme
@@ -97,16 +105,12 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                             alpha = (1f - playerContentExpansionFraction.value / 0.2f)
                                 .coerceIn(0f, 1f)
                         }
+                        // Laid out at the screen's width (see the sheet's inner layout): the mini
+                        // player narrows itself to the card's width and start.
                         .layout { measurable, constraints ->
-                            val fraction = playerContentExpansionFraction.value
                             val startPaddingPx = currentHorizontalPaddingStartPxProvider().toInt().coerceAtLeast(0)
                             val endPaddingPx = currentHorizontalPaddingEndPxProvider().toInt().coerceAtLeast(0)
-                            
-                            val targetWidth = if (fraction > 0f) {
-                                (constraints.maxWidth - startPaddingPx - endPaddingPx).coerceAtLeast(0)
-                            } else {
-                                constraints.maxWidth
-                            }
+                            val targetWidth = (constraints.maxWidth - startPaddingPx - endPaddingPx).coerceAtLeast(0)
                             val placeable = measurable.measure(
                                 constraints.copy(
                                     minWidth = targetWidth,
@@ -114,8 +118,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                                 )
                             )
                             layout(constraints.maxWidth, constraints.maxHeight) {
-                                val xOffset = if (fraction > 0f) startPaddingPx else 0
-                                placeable.placeRelative(xOffset, 0)
+                                placeable.placeRelative(startPaddingPx, 0)
                             }
                         }
                         .zIndex(miniPlayerZIndex)
@@ -153,7 +156,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
             val settings by playerViewModel.settings.collectAsStateWithLifecycle()
             CompositionLocalProvider(
                 LocalMaterialTheme provides if (settings.playerArtworkGradient) DarkColorScheme else albumColorScheme,
-            `in`.melo.presentation.components.player.LocalPlayerArtAccent provides albumColorScheme.primary,
+            `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
+                (`in`.melo.presentation.components.player.rememberMeshPalette(currentSong?.albumArtUriString).accent ?: albumColorScheme.primary),
             `in`.melo.presentation.components.player.LocalPlayerArtScheme provides carArtScheme,
             ) {
                 val fullPlayerScale by remember(bottomSheetOpenFraction) {
@@ -317,7 +321,8 @@ internal fun UnifiedPlayerPrewarmLayer(
             .collectAsStateWithLifecycle()
         CompositionLocalProvider(
             LocalMaterialTheme provides if (settings.playerArtworkGradient) DarkColorScheme else albumColorScheme,
-            `in`.melo.presentation.components.player.LocalPlayerArtAccent provides albumColorScheme.primary,
+            `in`.melo.presentation.components.player.LocalPlayerArtAccent provides
+                (`in`.melo.presentation.components.player.rememberMeshPalette(currentSong?.albumArtUriString).accent ?: albumColorScheme.primary),
             `in`.melo.presentation.components.player.LocalPlayerArtScheme provides carArtScheme,
         ) {
             Box(
