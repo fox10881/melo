@@ -649,4 +649,8 @@
     <string name="playback_skipped_not_found">Skipped “%1$s”: not found on YouTube Music</string>
     <string name="playback_skipped_unavailable">Skipped “%1$s”: not available on YouTube</string>
     <string name="onboarding_consent_crash_reports">Crash reports go to Firebase Crashlytics so crashes get fixed. They hold no personal details, and you can turn them off in Settings › Privacy.</string>
+    <plurals name="downloads_complete_summary">
+        <item quantity="one">%1$d song · %2$s</item>
+        <item quantity="other">%1$d songs · %2$s</item>
+    </plurals>
 </resources>

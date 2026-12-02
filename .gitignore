@@ -21,3 +21,6 @@ local.properties
 
 # Release output
 dist/
+
+# CMake native build outputs
+.cxx/

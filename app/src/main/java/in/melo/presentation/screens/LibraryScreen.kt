@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -127,6 +128,7 @@ import `in`.melo.playback.DownloadedTrack
 import `in`.melo.playback.CollectionProgress
 import `in`.melo.data.MusicKind
 import `in`.melo.utils.formatSongCount
+import `in`.melo.utils.formatByteSize
 import `in`.melo.utils.matchesWords
 import `in`.melo.presentation.viewmodel.PlayerViewModel
 import `in`.melo.ui.theme.GoogleSansRounded
@@ -249,6 +251,8 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
     val localTitle = stringResource(R.string.library_tab_local)
     val downloads by ui.downloads.collectAsStateWithLifecycle()
     val downloadCollections by ui.downloadCollections.collectAsStateWithLifecycle()
+    val downloadCompleteCount = remember(downloads) { downloads.values.count { it.isComplete } }
+    val downloadCompleteBytes = remember(downloads) { downloads.values.filter { it.isComplete }.sumOf { it.bytes } }
     val downloadsTitle = stringResource(R.string.library_tab_downloads)
     val searchQuery = librarySearchQuery.trim()
     val content = library.content
@@ -450,7 +454,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             if (currentTab == LibraryTabId.DOWNLOADS && content == null) {
-                                DownloadsTab(ui, navController, downloadsTitle, bottomPadding, filteredDownloadCollections, searchQuery)
+                                DownloadsTab(ui, navController, downloadsTitle, bottomPadding, filteredDownloadCollections, searchQuery, downloadCompleteCount, downloadCompleteBytes)
                             } else if (content == null) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     if (library.loading) ListeningShelfPlaceholder()
@@ -497,7 +501,7 @@ fun LibraryScreen(model: MeloModel, navController: NavHostController, paddingVal
                                         LibraryTabId.LIKED -> LikedTab(model, ui, navController, content, bottomPadding, searchQuery)
                                         LibraryTabId.ALBUMS -> AlbumsTab(filteredAlbums, albumsAsList, ui, bottomPadding, open, pin)
                                         LibraryTabId.ARTISTS -> ArtistsTab(filteredArtists, bottomPadding, open, pin)
-                                        LibraryTabId.DOWNLOADS -> DownloadsTab(ui, navController, downloadsTitle, bottomPadding, filteredDownloadCollections, searchQuery)
+                                        LibraryTabId.DOWNLOADS -> DownloadsTab(ui, navController, downloadsTitle, bottomPadding, filteredDownloadCollections, searchQuery, downloadCompleteCount, downloadCompleteBytes)
                                         LibraryTabId.LOCAL -> LocalTab(model, ui, navController, filteredLocalTracks, localTitle, bottomPadding, searchQuery)
                                     } }
                                 }
@@ -724,6 +728,8 @@ private fun DownloadsTab(
     bottom: Dp,
     entries: List<CollectionProgress>,
     searchQuery: String,
+    completeCount: Int,
+    completeBytes: Long,
 ) {
     val stable by ui.stablePlayerState.collectAsStateWithLifecycle()
     val singles = entries.filter { it.collection.item.kind == MusicKind.Track }
@@ -740,6 +746,14 @@ private fun DownloadsTab(
         contentPadding = PaddingValues(top = 4.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(`in`.melo.presentation.components.listSpacing()),
     ) {
+        item(key = "downloads_summary") {
+            Text(
+                pluralStringResource(R.plurals.downloads_complete_summary, completeCount, completeCount, formatByteSize(completeBytes)),
+                Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         val groups = listOf(
             R.string.downloads_playlists to entries.filter { it.collection.item.kind != MusicKind.Track && it.collection.item.kind != MusicKind.Album },
             R.string.downloads_albums to entries.filter { it.collection.item.kind == MusicKind.Album },

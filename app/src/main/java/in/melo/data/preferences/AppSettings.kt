@@ -176,8 +176,8 @@ data class AppSettings(
     val showSearchSources: Boolean = false,
     /** Firebase usage analytics; off until the user agrees on the first-run screen, and changeable in Privacy settings. */
     val analyticsEnabled: Boolean = false,
-    /** Firebase Crashlytics crash reports; on unless turned off in Privacy settings. Nothing personal is attached. */
-    val crashReportsEnabled: Boolean = true,
+    /** Firebase Crashlytics crash reports; off unless turned on in Privacy settings. Nothing personal is attached. */
+    val crashReportsEnabled: Boolean = false,
     /** Bars, menus and cards: "glass", "frost" or "solid". See [`in`.melo.ui.glass.MeloSurfaceStyle]. */
     val surfaceStyle: String = "glass",
     /** Glass options: transparency 0..1, blur in dp, saturation. */

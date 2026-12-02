@@ -650,4 +650,8 @@
     <string name="playback_skipped_not_found">« %1$s » ignoré : introuvable sur YouTube Music</string>
     <string name="playback_skipped_unavailable">« %1$s » ignoré : non disponible sur YouTube</string>
     <string name="onboarding_consent_crash_reports">Les rapports de plantage partent vers Firebase Crashlytics pour que les plantages soient corrigés. Ils ne contiennent aucune donnée personnelle, et vous pouvez les désactiver dans Réglages › Confidentialité.</string>
+    <plurals name="downloads_complete_summary">
+        <item quantity="one">%1$d titre · %2$s</item>
+        <item quantity="other">%1$d titres · %2$s</item>
+    </plurals>
 </resources>
